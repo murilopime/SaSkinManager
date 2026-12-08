@@ -4,6 +4,16 @@ using System.Windows.Data;
 
 namespace SaSkinManager.App.Services;
 
+/// <summary>Visible quando o valor é false.</summary>
+public sealed class InvBoolToVis : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is true ? Visibility.Collapsed : Visibility.Visible;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Visible quando o valor não é null (com ConverterParameter=invert, o contrário).</summary>
 public sealed class NullToVis : IValueConverter
 {

@@ -18,7 +18,7 @@ com desfazer em um clique.
 - **Biblioteca de skins:** importe arquivos `.dff` + `.txd`, uma pasta ou um `.zip` (ou arraste para a lista).
   Dá para buscar, ordenar (recentes, nome, mais usadas), renomear (`F2`, clique duplo ou botão direito) e ver em quantos
   personagens cada skin está em uso. O menu **⋯** exporta a biblioteca inteira num `.zip` de backup, restaura depois ou limpa a biblioteca (com
-  confirmação, desfazendo antes as trocas e removendo as skins adicionadas).
+  confirmação, desfazendo antes as trocas, removendo as skins adicionadas e apagando os perfis salvos).
 - **Prévia 3D:** o personagem original e a nova skin aparecem lado a lado em 3D, girando juntos.
   Arraste para girar, use a roda do mouse para o zoom e clique duas vezes para voltar. A grade de personagens usa
   miniaturas 3D e os personagens na tela ficam girando (ou só o que está sob o mouse, nas configurações).
@@ -31,7 +31,13 @@ com desfazer em um clique.
     `modloader\SaSkinManager\<modelo>\`. Os `.img` originais não são alterados.
   - **IMG direto:** substitui as entradas dentro do `.img`. Antes da primeira alteração ele faz um backup completo
     (`gta3.img.skinmanager.bak`) e guarda o original de cada arquivo trocado para o *Desfazer*.
-- **Trocas ativas:** agrupadas por personagem, com *Desfazer tudo*, a lista dos modelos de cada troca e *Restaurar tudo*.
+- **Gaveta "Instaladas":** embaixo, com as trocas ativas (agrupadas por personagem, com *Desfazer tudo* e
+  *Restaurar tudo*), as skins adicionadas e os conflitos. Dá para abrir, fechar e redimensionar.
+- **Perfis de trocas:** salve as trocas ativas com um nome e alterne entre conjuntos. Um perfil pode ser exportado num
+  `.zip` com as skins e importado em outro PC.
+- **Aviso de conflito:** aparece quando outro mod na pasta `modloader` altera o mesmo personagem.
+- **Layout:** no modo *Layout*, arraste um painel sobre outro para mudar de lugar; arraste o espaço entre eles para
+  mudar o tamanho. *Ampliar prévia* abre os dois modelos numa janela grande.
 - **Filtros:** *Todos*, *Trocados*, *Não trocados* e *★ Favoritos* (marque com a estrela).
 - **Atalhos:** `Ctrl+F` busca, `Enter` troca, `Ctrl+Z` desfaz a última troca.
 - **Configurações:** idioma (português / English), cor de destaque (laranja, verde, amarelo, roxo, azul, rosa),
@@ -90,7 +96,8 @@ dotnet publish src/SaSkinManager.App -c Release -r win-x64 --self-contained -p:P
 
 ## Roadmap
 
-- ~~v2: prévia 3D do modelo, lado a lado original × nova, grade de modelos girando~~ (feito na v0.4.0); perfis de trocas.
+- ~~v2: prévia 3D do modelo, lado a lado original × nova, grade de modelos girando~~ (feito na v0.4.0);
+  ~~perfis de trocas~~ (feito na v0.6.0).
 - v3: troca de veículos (carros, motos, barcos, aviões, helicópteros…) via `data/vehicles.ide`.
 
 ## Licença

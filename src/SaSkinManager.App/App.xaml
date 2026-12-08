@@ -15,6 +15,7 @@
         <SolidColorBrush x:Key="Danger" Color="#E5534B"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <svc:NullToVis x:Key="NullToVis"/>
+        <svc:InvBoolToVis x:Key="InvBoolToVis"/>
 
         <!-- Dicas (tooltip) escuras, legíveis em toda a interface -->
         <Style TargetType="ToolTip">

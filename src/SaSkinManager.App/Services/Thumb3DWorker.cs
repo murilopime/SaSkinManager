@@ -10,7 +10,7 @@ namespace SaSkinManager.App.Services;
 /// </summary>
 public sealed class Thumb3DWorker : IDisposable
 {
-    public sealed record Job(string OutPath, Func<(byte[]? Dff, byte[]? Txd)> Load, Action<bool> Done);
+    public sealed record Job(string OutPath, Func<(byte[]? Dff, byte[]? Txd)> Load, bool StandardPose, Action<bool> Done);
 
     private readonly ConcurrentQueue<Job> _queue = new();
     private readonly ConcurrentStack<Job> _priority = new();
@@ -55,7 +55,7 @@ public sealed class Thumb3DWorker : IDisposable
                 if (!File.Exists(job.OutPath))
                 {
                     var (dff, txd) = job.Load();
-                    var model = ModelScene.TryBuild(dff, txd);
+                    var model = ModelScene.TryBuild(dff, txd, job.StandardPose);
                     if (model is not null)
                     {
                         ModelScene.RenderThumb(model, job.OutPath, _size);

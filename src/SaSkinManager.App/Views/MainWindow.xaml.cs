@@ -21,9 +21,13 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => { await _vm.InitializeAsync(); QueueVisibleTiles(); };
         ContentRendered += (_, _) => _vm.StartBackgroundWork();
         _vm.SpinGridChanged += QueueVisibleTiles;
+        _vm.LayoutReset += () => { ApplyLayout(); QueueVisibleTiles(); };
+        ApplyLayout();
         _tilesTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         _tilesTimer.Tick += (_, _) => { _tilesTimer.Stop(); UpdateVisibleTiles(); };
         PreviewKeyDown += OnPreviewKeyDown;
+        // ao voltar para o programa, relê a pasta modloader (o usuário pode ter instalado outro mod)
+        Activated += (_, _) => _vm.RefreshConflicts();
         App.Trace("MainWindow: ctor done");
     }
 

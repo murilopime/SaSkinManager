@@ -44,6 +44,14 @@
             <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="FontSize" Value="14"/>
         </Style>
+        <ControlTemplate x:Key="DragCover" TargetType="Thumb">
+            <Border x:Name="cover" Background="#E016171B" CornerRadius="8" BorderThickness="2" BorderBrush="{StaticResource Line}"/>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="cover" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
     </Window.Resources>
 
     <Grid>
@@ -59,6 +67,24 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="{s:Tr Pt='Abrir pasta do jogo', En='Open game folder'}" Command="{Binding OpenGameFolderCommand}"/>
                     <Button Content="{s:Tr Pt='Reescanear', En='Rescan'}" Command="{Binding RescanCommand}"/>
+                    <Button Content="{s:Tr Pt='Restaurar layout', En='Reset layout'}" Command="{Binding ResetLayoutCommand}"
+                            Visibility="{Binding IsEditingLayout, Converter={StaticResource BoolToVis}}"/>
+                    <Button Command="{Binding ToggleLayoutCommand}"
+                            ToolTip="{s:Tr Pt='Mudar a posição dos painéis: arraste um sobre o outro ou use as setas.', En='Move the panels around: drag one onto another or use the arrows.'}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="{s:Tr Pt='▥  Layout', En='▥  Layout'}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditingLayout}" Value="True">
+                                        <Setter Property="Content" Value="{s:Tr Pt='✔  Concluir', En='✔  Done'}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{s:Tr Pt='Perfis', En='Profiles'}" Click="Profiles_Click"
+                            ToolTip="{s:Tr Pt='Salvar e alternar conjuntos de trocas', En='Save and switch sets of swaps'}"/>
                     <Button Content="{s:Tr Pt='⚙  Configurações', En='⚙  Settings'}" Click="Settings_Click"/>
                     <Button Content="{s:Tr Pt='▶  Jogar', En='▶  Play'}" Style="{StaticResource Primary}" Command="{Binding PlayCommand}"/>
                 </StackPanel>
@@ -73,15 +99,30 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="1" Margin="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="5*" MinWidth="360"/>
-                <ColumnDefinition Width="4*" MinWidth="420"/>
-                <ColumnDefinition Width="300"/>
-            </Grid.ColumnDefinitions>
+        <Grid x:Name="MainArea" Grid.Row="1" Margin="12,12,12,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="380"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
+            <Grid x:Name="SwapGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="5*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="5*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="3*"/>
+                </Grid.ColumnDefinitions>
+                    <GridSplitter Grid.Column="1" Width="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent"
+                                  ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" DragCompleted="Splitter_DragCompleted"
+                                  ToolTip="{s:Tr Pt='Arraste para mudar o tamanho', En='Drag to resize'}"/>
+                    <GridSplitter Grid.Column="3" Width="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent"
+                                  ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" DragCompleted="Splitter_DragCompleted"
+                                  ToolTip="{s:Tr Pt='Arraste para mudar o tamanho', En='Drag to resize'}"/>
+                    <DockPanel x:Name="PanelChars">
             <!-- Personagens -->
-            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+            <DockPanel>
                 <DockPanel DockPanel.Dock="Top">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                         <Button Content="▦" Command="{Binding ShowGridCommand}" ToolTip="{s:Tr Pt='Ver em grade', En='Grid view'}">
@@ -295,10 +336,12 @@
                 </Grid>
             </DockPanel>
 
-            <!-- Detalhes / troca -->
-            <Border Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="8" Padding="18" Margin="0,0,12,0">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                    </DockPanel>
+
+                    <DockPanel x:Name="PanelPreview">
+            <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="18">
+                <DockPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                    <StackPanel DockPanel.Dock="Top">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Command="{Binding ToggleFavoriteCommand}" Padding="10,4" Margin="0" VerticalAlignment="Center"
                                     ToolTip="{s:Tr Pt='Favoritar este personagem', En='Favorite this character'}">
@@ -322,51 +365,11 @@
                             <Run Text="{Binding SelectedPed.Description, Mode=OneWay}"/>
                         </TextBlock>
 
-                        <!-- Prévia 3D: original × nova skin (arrastar gira, roda do mouse aproxima) -->
-                        <Grid Margin="0,16,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="44"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="{s:Tr Pt='ORIGINAL', En='ORIGINAL'}" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
-                                <Border Height="300" CornerRadius="6" Background="{StaticResource PanelAlt}" ClipToBounds="True">
-                                    <Grid>
-                                        <TextBlock Text="{s:Tr Pt='sem miniatura', En='no thumbnail'}" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Dim}"
-                                                   Visibility="{Binding SelectedPed.Thumb, Converter={StaticResource NullToVis}, ConverterParameter=invert}"/>
-                                        <Image Source="{Binding SelectedPed.Thumb}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                                               Visibility="{Binding OriginalModel, Converter={StaticResource NullToVis}, ConverterParameter=invert}"/>
-                                        <s:ModelViewer Model="{Binding OriginalModel}" AutoRotate="{Binding AutoRotate}" SyncGroup="preview"
-                                                       Visibility="{Binding OriginalModel, Converter={StaticResource NullToVis}}"
-                                                       ToolTip="{s:Tr Pt='Arraste para girar · roda do mouse: zoom · clique duplo: voltar', En='Drag to rotate · mouse wheel: zoom · double-click: reset'}"/>
-                                        <TextBlock Text="{s:Tr Pt='carregando 3D…', En='loading 3D…'}" Style="{StaticResource Dim}" FontSize="11" Margin="8,6"
-                                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="{Binding LoadingOriginal, Converter={StaticResource BoolToVis}}"/>
-                                    </Grid>
-                                </Border>
-                                <TextBlock Text="{Binding SelectedPed.Files}" Style="{StaticResource Dim}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                            <TextBlock Grid.Column="1" Text="→" FontSize="30" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="{s:Tr Pt='NOVA SKIN', En='NEW SKIN'}" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
-                                <Border Height="300" CornerRadius="6" Background="{StaticResource PanelAlt}" ClipToBounds="True">
-                                    <Grid>
-                                        <TextBlock Text="{s:Tr Pt='escolha uma skin na biblioteca →', En='pick a skin in the library →'}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="10"
-                                                   Visibility="{Binding SelectedSkin.Thumb, Converter={StaticResource NullToVis}, ConverterParameter=invert, FallbackValue=Visible}"/>
-                                        <Image Source="{Binding SelectedSkin.Thumb}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                                               Visibility="{Binding NewModel, Converter={StaticResource NullToVis}, ConverterParameter=invert}"/>
-                                        <s:ModelViewer Model="{Binding NewModel}" AutoRotate="{Binding AutoRotate}" SyncGroup="preview"
-                                                       Visibility="{Binding NewModel, Converter={StaticResource NullToVis}}"
-                                                       ToolTip="{s:Tr Pt='Arraste para girar · roda do mouse: zoom · clique duplo: voltar', En='Drag to rotate · mouse wheel: zoom · double-click: reset'}"/>
-                                        <TextBlock Text="{s:Tr Pt='carregando 3D…', En='loading 3D…'}" Style="{StaticResource Dim}" FontSize="11" Margin="8,6"
-                                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="{Binding LoadingNew, Converter={StaticResource BoolToVis}}"/>
-                                    </Grid>
-                                </Border>
-                                <TextBlock Text="{Binding SelectedSkin.Title}" Margin="0,6,0,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                        </Grid>
-
+                        <Button Content="{s:Tr Pt='⛶ Ampliar prévia', En='⛶ Enlarge preview'}" HorizontalAlignment="Right"
+                                Margin="0,8,0,0" Padding="10,3" FontSize="12" Click="Enlarge_Click"/>
+                    </StackPanel>
+                    <ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" MaxHeight="300">
+                        <StackPanel>
                         <Border Margin="0,14,0,0" Padding="10" CornerRadius="6" Background="{DynamicResource AccentDim}"
                                 Visibility="{Binding SelectedPed.IsCj, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
                             <TextBlock TextWrapping="Wrap" FontSize="12"
@@ -406,10 +409,227 @@
                             <Button Content="{s:Tr Pt='Desfazer troca', En='Undo swap'}" Command="{Binding RevertSelectedCommand}" Padding="18,8"/>
                         </StackPanel>
                         <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource Accent}" FontSize="12" Text="{Binding SelectedSwapText}"/>
-                    </StackPanel>
+                        <TextBlock Margin="0,4,0,0" Foreground="#FFD54A" FontSize="12" TextWrapping="Wrap" Text="{Binding ConflictText}"
+                                   Visibility="{Binding ConflictText, Converter={StaticResource NullToVis}}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                        <!-- Prévia 3D: original × nova skin (arrastar gira, roda do mouse aproxima) -->
+                        <Grid x:Name="PreviewGrid" Margin="0,12,0,0" MinHeight="200">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="{s:Tr Pt='ORIGINAL', En='ORIGINAL'}" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectedPed.Files}" Style="{StaticResource Dim}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                                <Border CornerRadius="6" Background="{StaticResource PanelAlt}" ClipToBounds="True">
+                                    <Grid>
+                                        <TextBlock Text="{s:Tr Pt='sem miniatura', En='no thumbnail'}" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Dim}"
+                                                   Visibility="{Binding SelectedPed.Thumb, Converter={StaticResource NullToVis}, ConverterParameter=invert}"/>
+                                        <Image Source="{Binding SelectedPed.Thumb}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                                               Visibility="{Binding OriginalModel, Converter={StaticResource NullToVis}, ConverterParameter=invert}"/>
+                                        <s:ModelViewer Model="{Binding OriginalModel}" AutoRotate="{Binding AutoRotate}" SyncGroup="preview"
+                                                       Visibility="{Binding OriginalModel, Converter={StaticResource NullToVis}}"
+                                                       ToolTip="{s:Tr Pt='Arraste para girar · roda do mouse: zoom · clique duplo: voltar', En='Drag to rotate · mouse wheel: zoom · double-click: reset'}"/>
+                                        <TextBlock Text="{s:Tr Pt='carregando 3D…', En='loading 3D…'}" Style="{StaticResource Dim}" FontSize="11" Margin="8,6"
+                                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="{Binding LoadingOriginal, Converter={StaticResource BoolToVis}}"/>
+                                    </Grid>
+                                </Border>
+                                
+                            </DockPanel>
+                            <TextBlock Grid.Column="1" Text="→" FontSize="30" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
+                            <DockPanel Grid.Column="2">
+                                <TextBlock DockPanel.Dock="Top" Text="{s:Tr Pt='NOVA SKIN', En='NEW SKIN'}" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectedSkin.Title}" Margin="0,6,0,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <Border CornerRadius="6" Background="{StaticResource PanelAlt}" ClipToBounds="True">
+                                    <Grid>
+                                        <TextBlock Text="{s:Tr Pt='escolha uma skin na biblioteca →', En='pick a skin in the library →'}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="10"
+                                                   Visibility="{Binding SelectedSkin.Thumb, Converter={StaticResource NullToVis}, ConverterParameter=invert, FallbackValue=Visible}"/>
+                                        <Image Source="{Binding SelectedSkin.Thumb}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                                               Visibility="{Binding NewModel, Converter={StaticResource NullToVis}, ConverterParameter=invert}"/>
+                                        <s:ModelViewer Model="{Binding NewModel}" AutoRotate="{Binding AutoRotate}" SyncGroup="preview"
+                                                       Visibility="{Binding NewModel, Converter={StaticResource NullToVis}}"
+                                                       ToolTip="{s:Tr Pt='Arraste para girar · roda do mouse: zoom · clique duplo: voltar', En='Drag to rotate · mouse wheel: zoom · double-click: reset'}"/>
+                                        <TextBlock Text="{s:Tr Pt='carregando 3D…', En='loading 3D…'}" Style="{StaticResource Dim}" FontSize="11" Margin="8,6"
+                                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="{Binding LoadingNew, Converter={StaticResource BoolToVis}}"/>
+                                    </Grid>
+                                </Border>
+                                
+                            </DockPanel>
+                        </Grid>
 
+                </DockPanel>
+            </Border>
+                    </DockPanel>
+
+                    <DockPanel x:Name="PanelSkins">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top">
+                    <Button DockPanel.Dock="Right" Content="⋯" Padding="10,0" Margin="0,0,0,8" VerticalAlignment="Top" Click="LibraryMenu_Click"
+                            ToolTip="{s:Tr Pt='Backup e limpeza da biblioteca', En='Library backup and cleanup'}">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{s:Tr Pt='Exportar biblioteca (.zip)…', En='Export library (.zip)…'}" Command="{Binding ExportLibraryCommand}"/>
+                                <MenuItem Header="{s:Tr Pt='Restaurar backup (.zip)…', En='Restore backup (.zip)…'}" Command="{Binding RestoreLibraryCommand}"/>
+                                <MenuItem Header="{s:Tr Pt='Limpar biblioteca (apagar tudo)…', En='Clear library (delete all)…'}" Command="{Binding ResetLibraryCommand}"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <TextBlock Text="{s:Tr Pt='Biblioteca de skins', En='Skin library'}" Style="{StaticResource H2}"/>
+                </DockPanel>
+                <WrapPanel DockPanel.Dock="Top">
+                    <Button Content="{s:Tr Pt='+ Arquivos/.zip', En='+ Files/.zip'}" Command="{Binding ImportFilesCommand}"/>
+                    <Button Content="{s:Tr Pt='+ Pasta', En='+ Folder'}" Command="{Binding ImportFolderCommand}"/>
+                    <Button Content="{s:Tr Pt='+ Pacote do CJ', En='+ CJ pack'}" Command="{Binding ImportCjPackCommand}"/>
+                </WrapPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,2,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="118"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid>
+                        <TextBox x:Name="SkinSearchBox" Text="{Binding SkinSearch, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
+                        <TextBlock Text="{s:Tr Pt='🔍 Buscar skin…', En='🔍 Search skin…'}" Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Dim}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SkinSearchBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding SkinSorts}" SelectedItem="{Binding SelectedSkinSort}" DisplayMemberPath="Label"
+                              ToolTip="{s:Tr Pt='Ordenar', En='Sort'}"/>
+                </Grid>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Button Margin="0,0,0,6" Command="{Binding AddToGameCommand}"
+                            Content="{s:Tr Pt='＋ Adicionar ao jogo (sem substituir)', En='＋ Add to game (no replacing)'}"
+                            ToolTip="{s:Tr Pt='Copia a skin com um nome novo, para escolher no Skin Selector. Nenhum personagem é trocado.', En='Copies the skin under a new name, to be picked in Skin Selector. No character is replaced.'}"/>
+                    <UniformGrid Columns="2">
+                        <Button Content="{s:Tr Pt='Renomear', En='Rename'}" Command="{Binding BeginRenameCommand}" Margin="0,0,3,0"
+                                ToolTip="{s:Tr Pt='F2 ou clique duplo na skin', En='F2 or double-click the skin'}"/>
+                        <Button Content="{s:Tr Pt='Remover', En='Remove'}" Command="{Binding RemoveSkinCommand}" Margin="3,0,0,0"/>
+                    </UniformGrid>
+                </StackPanel>
+                <Grid>
+                        <ListBox x:Name="SkinList" ItemsSource="{Binding SkinsView}" SelectedItem="{Binding SelectedSkin}"
+                                 ItemContainerStyle="{StaticResource TileItem}" Padding="4"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AllowDrop="True" Drop="SkinList_Drop" DragOver="SkinList_DragOver"
+                                 MouseDoubleClick="SkinList_DoubleClick" KeyDown="SkinList_KeyDown">
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="{s:Tr Pt='Adicionar ao jogo (sem substituir)', En='Add to game (no replacing)'}" Command="{Binding AddToGameCommand}"/>
+                                    <MenuItem Header="{s:Tr Pt='Renomear', En='Rename'}" InputGestureText="F2" Command="{Binding BeginRenameCommand}"/>
+                                    <MenuItem Header="{s:Tr Pt='Remover', En='Remove'}" Command="{Binding RemoveSkinCommand}"/>
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Width="104">
+                                        <Border Height="104" CornerRadius="6" Background="{StaticResource Panel}" ClipToBounds="True">
+                                            <Image Source="{Binding Thumb}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Title}" Margin="0,5,0,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Padding="4,2" MaxLength="80" Margin="0,5,0,0"
+                                                 Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
+                                                 IsVisibleChanged="RenameBox_IsVisibleChanged" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
+                                        <TextBlock Text="{Binding UsageText}" Foreground="{DynamicResource Accent}" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"
+                                                   Visibility="{Binding IsUsed, Converter={StaticResource BoolToVis}}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    <TextBlock Text="{s:Tr Pt='Biblioteca vazia. Importe uma skin ou arraste os arquivos para cá.', En='Empty library. Import a skin or drop the files here.'}"
+                               Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="16" VerticalAlignment="Center"
+                               IsHitTestVisible="False" Visibility="{Binding HasNoSkins, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+            </DockPanel>
+                    </DockPanel>
+                <!-- Modo Layout: uma capa sobre cada painel, para arrastar -->
+                <Grid x:Name="CoverChars" Visibility="{Binding IsEditingLayout, Converter={StaticResource BoolToVis}}">
+                    <Thumb Tag="chars" Cursor="SizeAll" Template="{StaticResource DragCover}"
+                           DragStarted="Panel_DragStarted" DragDelta="Panel_DragDelta" DragCompleted="Panel_DragCompleted"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="✥" FontSize="34" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBlock Text="{s:Tr Pt='Personagens', En='Characters'}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBlock Text="{s:Tr Pt='Arraste para mudar de lugar', En='Drag to move'}" Style="{StaticResource Dim}"
+                                   HorizontalAlignment="Center" Margin="0,4,0,10" IsHitTestVisible="False"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="◀" Tag="chars" Click="PanelLeft_Click" Padding="14,4" Margin="0,0,8,0" ToolTip="{s:Tr Pt='Mover para a esquerda', En='Move left'}"/>
+                            <Button Content="▶" Tag="chars" Click="PanelRight_Click" Padding="14,4" Margin="0" ToolTip="{s:Tr Pt='Mover para a direita', En='Move right'}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+                <Grid x:Name="CoverPreview" Visibility="{Binding IsEditingLayout, Converter={StaticResource BoolToVis}}">
+                    <Thumb Tag="preview" Cursor="SizeAll" Template="{StaticResource DragCover}"
+                           DragStarted="Panel_DragStarted" DragDelta="Panel_DragDelta" DragCompleted="Panel_DragCompleted"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="✥" FontSize="34" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBlock Text="{s:Tr Pt='Prévia e troca', En='Preview and swap'}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBlock Text="{s:Tr Pt='Arraste para mudar de lugar', En='Drag to move'}" Style="{StaticResource Dim}"
+                                   HorizontalAlignment="Center" Margin="0,4,0,10" IsHitTestVisible="False"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="◀" Tag="preview" Click="PanelLeft_Click" Padding="14,4" Margin="0,0,8,0" ToolTip="{s:Tr Pt='Mover para a esquerda', En='Move left'}"/>
+                            <Button Content="▶" Tag="preview" Click="PanelRight_Click" Padding="14,4" Margin="0" ToolTip="{s:Tr Pt='Mover para a direita', En='Move right'}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+                <Grid x:Name="CoverSkins" Visibility="{Binding IsEditingLayout, Converter={StaticResource BoolToVis}}">
+                    <Thumb Tag="skins" Cursor="SizeAll" Template="{StaticResource DragCover}"
+                           DragStarted="Panel_DragStarted" DragDelta="Panel_DragDelta" DragCompleted="Panel_DragCompleted"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="✥" FontSize="34" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBlock Text="{s:Tr Pt='Biblioteca', En='Library'}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBlock Text="{s:Tr Pt='Arraste para mudar de lugar', En='Drag to move'}" Style="{StaticResource Dim}"
+                                   HorizontalAlignment="Center" Margin="0,4,0,10" IsHitTestVisible="False"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="◀" Tag="skins" Click="PanelLeft_Click" Padding="14,4" Margin="0,0,8,0" ToolTip="{s:Tr Pt='Mover para a esquerda', En='Move left'}"/>
+                            <Button Content="▶" Tag="skins" Click="PanelRight_Click" Padding="14,4" Margin="0" ToolTip="{s:Tr Pt='Mover para a direita', En='Move right'}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- Gaveta "Instaladas": trocas ativas, skins adicionadas e conflitos -->
+            <GridSplitter x:Name="DrawerSplitter" Grid.Row="1" Height="8" HorizontalAlignment="Stretch" Background="Transparent"
+                          ResizeBehavior="PreviousAndNext" ResizeDirection="Rows" DragCompleted="Drawer_DragCompleted"
+                          ToolTip="{s:Tr Pt='Arraste para mudar a altura', En='Drag to change the height'}"/>
+            <Border x:Name="Drawer" Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="8" Padding="12,6">
+                <DockPanel>
+                    <Button DockPanel.Dock="Top" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" Margin="0" Padding="2,3"
+                            Click="Drawer_Click" Content="{Binding DrawerTitle}" FontWeight="SemiBold"/>
+                    <Grid x:Name="DrawerContent" Margin="0,8,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
                     <!-- Trocas ativas -->
-                    <DockPanel Margin="0,14,0,0">
+                    <DockPanel>
                         <DockPanel DockPanel.Dock="Top">
                             <Button DockPanel.Dock="Right" Content="{s:Tr Pt='Restaurar tudo', En='Restore all'}" Command="{Binding RevertAllCommand}" Margin="0"/>
                             <TextBlock Text="{s:Tr Pt='Trocas ativas', En='Active swaps'}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
@@ -467,66 +687,15 @@
                             </ItemsControl>
                         </ScrollViewer>
                     </DockPanel>
-                </DockPanel>
-            </Border>
-
-            <!-- Biblioteca -->
-            <DockPanel Grid.Column="2">
-                <DockPanel DockPanel.Dock="Top">
-                    <Button DockPanel.Dock="Right" Content="⋯" Padding="10,0" Margin="0,0,0,8" VerticalAlignment="Top" Click="LibraryMenu_Click"
-                            ToolTip="{s:Tr Pt='Backup e limpeza da biblioteca', En='Library backup and cleanup'}">
-                        <Button.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem Header="{s:Tr Pt='Exportar biblioteca (.zip)…', En='Export library (.zip)…'}" Command="{Binding ExportLibraryCommand}"/>
-                                <MenuItem Header="{s:Tr Pt='Restaurar backup (.zip)…', En='Restore backup (.zip)…'}" Command="{Binding RestoreLibraryCommand}"/>
-                                <MenuItem Header="{s:Tr Pt='Limpar biblioteca (apagar tudo)…', En='Clear library (delete all)…'}" Command="{Binding ResetLibraryCommand}"/>
-                            </ContextMenu>
-                        </Button.ContextMenu>
-                    </Button>
-                    <TextBlock Text="{s:Tr Pt='Biblioteca de skins', En='Skin library'}" Style="{StaticResource H2}"/>
-                </DockPanel>
-                <WrapPanel DockPanel.Dock="Top">
-                    <Button Content="{s:Tr Pt='+ Arquivos/.zip', En='+ Files/.zip'}" Command="{Binding ImportFilesCommand}"/>
-                    <Button Content="{s:Tr Pt='+ Pasta', En='+ Folder'}" Command="{Binding ImportFolderCommand}"/>
-                    <Button Content="{s:Tr Pt='+ Pacote do CJ', En='+ CJ pack'}" Command="{Binding ImportCjPackCommand}"/>
-                </WrapPanel>
-                <Grid DockPanel.Dock="Top" Margin="0,2,0,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="118"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid>
-                        <TextBox x:Name="SkinSearchBox" Text="{Binding SkinSearch, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
-                        <TextBlock Text="{s:Tr Pt='🔍 Buscar skin…', En='🔍 Search skin…'}" Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource Dim}">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Text, ElementName=SkinSearchBox}" Value="">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
-                    <ComboBox Grid.Column="2" ItemsSource="{Binding SkinSorts}" SelectedItem="{Binding SelectedSkinSort}" DisplayMemberPath="Label"
-                              ToolTip="{s:Tr Pt='Ordenar', En='Sort'}"/>
-                </Grid>
-                <Button DockPanel.Dock="Bottom" Margin="0,8,0,0" Command="{Binding AddToGameCommand}"
-                        Content="{s:Tr Pt='＋ Adicionar ao jogo (sem substituir)', En='＋ Add to game (no replacing)'}"
-                        ToolTip="{s:Tr Pt='Copia a skin com um nome novo, para escolher no Skin Selector. Nenhum personagem é trocado.', En='Copies the skin under a new name, to be picked in Skin Selector. No character is replaced.'}"/>
-                <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                    <Button DockPanel.Dock="Right" Content="{s:Tr Pt='Remover', En='Remove'}" Command="{Binding RemoveSkinCommand}" Margin="0"/>
-                    <Button DockPanel.Dock="Right" Content="{s:Tr Pt='Renomear', En='Rename'}" Command="{Binding BeginRenameCommand}"
-                            ToolTip="{s:Tr Pt='Renomear a skin (F2 ou clique duplo)', En='Rename the skin (F2 or double-click)'}"/>
-                    <TextBlock Text="{s:Tr Pt='Arraste .dff, .txd, pastas ou .zip para cá', En='Drop .dff, .txd, folders or .zip here'}" Style="{StaticResource Dim}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                </DockPanel>
+                        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
                 <!-- Skins adicionadas ao jogo (Skin Selector) -->
-                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding HasAddedSkins, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{s:Tr Pt='Adicionadas ao jogo', En='Added to the game'}" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
-                    <ScrollViewer MaxHeight="132" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{s:Tr Pt='Skins adicionadas ao jogo', En='Skins added to the game'}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{s:Tr Pt='Nenhuma. Use &quot;Adicionar ao jogo&quot; na biblioteca.', En='None. Use &quot;Add to game&quot; in the library.'}"
+                               Style="{StaticResource Dim}" TextWrapping="Wrap"
+                               Visibility="{Binding HasAddedSkins, Converter={StaticResource InvBoolToVis}}"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding AddedSkins}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -547,50 +716,25 @@
                         </ItemsControl>
                     </ScrollViewer>
                 </StackPanel>
-                <ListBox x:Name="SkinList" ItemsSource="{Binding SkinsView}" SelectedItem="{Binding SelectedSkin}"
-                         AllowDrop="True" Drop="SkinList_Drop" DragOver="SkinList_DragOver"
-                         MouseDoubleClick="SkinList_DoubleClick" KeyDown="SkinList_KeyDown">
-                    <ListBox.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="{s:Tr Pt='Adicionar ao jogo (sem substituir)', En='Add to game (no replacing)'}" Command="{Binding AddToGameCommand}"/>
-                            <MenuItem Header="{s:Tr Pt='Renomear', En='Rename'}" InputGestureText="F2" Command="{Binding BeginRenameCommand}"/>
-                            <MenuItem Header="{s:Tr Pt='Remover', En='Remove'}" Command="{Binding RemoveSkinCommand}"/>
-                        </ContextMenu>
-                    </ListBox.ContextMenu>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel>
-                                <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="4" Background="{StaticResource PanelAlt}" Margin="0,0,10,0" ClipToBounds="True">
-                                    <Image Source="{Binding Thumb}" Stretch="UniformToFill"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsEditing}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Padding="4,2" MaxLength="80"
-                                             Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
-                                             IsVisibleChanged="RenameBox_IsVisibleChanged" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
-                                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding UsageText}" Foreground="{DynamicResource Accent}" FontSize="11"
-                                               Visibility="{Binding IsUsed, Converter={StaticResource BoolToVis}}"/>
-                                </StackPanel>
-                            </DockPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </DockPanel>
+                                <TextBlock Text="{s:Tr Pt='Conflitos com outros mods', En='Conflicts with other mods'}" Style="{StaticResource H2}" Margin="0,18,0,8"/>
+                                <TextBlock Text="{s:Tr Pt='Nenhum conflito encontrado na pasta modloader.', En='No conflicts found in the modloader folder.'}"
+                                           Style="{StaticResource Dim}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasConflicts, Converter={StaticResource InvBoolToVis}}"/>
+                                <ItemsControl ItemsSource="{Binding ConflictList}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Foreground="#FFD54A" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
 
             <!-- Avisos (toasts) -->
-            <ItemsControl Grid.ColumnSpan="3" ItemsSource="{Binding Toasts.Items}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            <ItemsControl Grid.RowSpan="3" ItemsSource="{Binding Toasts.Items}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Width="380" Margin="0,0,8,8">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>

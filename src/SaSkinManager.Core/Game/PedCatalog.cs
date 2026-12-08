@@ -69,6 +69,14 @@ public static class PedCatalog
     public const string SpecialCategory = "Missões / Especiais";
     public const string CutsceneCategory = "Cutscenes";
 
+    /// <summary>
+    /// special01…special10 são vagas vazias que o jogo preenche durante as missões: não têm modelo próprio,
+    /// então trocá-las não muda nada.
+    /// </summary>
+    public static bool IsEmptySlot(GameModel m) =>
+        m.ModelName.Length == 9 && m.ModelName.StartsWith("special", StringComparison.OrdinalIgnoreCase)
+        && char.IsAsciiDigit(m.ModelName[7]) && char.IsAsciiDigit(m.ModelName[8]);
+
     private static readonly System.Text.RegularExpressions.Regex AdultModel = new(
         @"^(gangrl|mecgrl|copgrl|nurgrl|crogrl|gungrl)[12]$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);

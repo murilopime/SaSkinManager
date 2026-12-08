@@ -4,6 +4,7 @@ using System.Windows.Media.Media3D;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SaSkinManager.App.Services;
 using SaSkinManager.Core;
+using SaSkinManager.Core.Formats;
 using SaSkinManager.Core.Game;
 using SaSkinManager.Core.Library;
 
@@ -54,6 +55,20 @@ public sealed partial class MainViewModel
     /// <summary>Progresso das miniaturas 3D na barra de status (vazio quando terminou).</summary>
     [ObservableProperty] private string _thumbProgress = "";
 
+    private void LoadReferencePose()
+    {
+        try
+        {
+            var male = new GameModel { ModelName = "male01", TxdName = "male01", Kind = ModelKind.Ped };
+            var dff = _swaps.ReadOriginal(male, "male01.dff");
+            ModelScene.ReferencePose = dff is null ? null : PedPose.From(DffMesh.ReadSkeleton(dff));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+        {
+            ModelScene.ReferencePose = null;
+        }
+    }
+
     private Thumb3DWorker Worker => _thumbWorker ??= new Thumb3DWorker();
 
     /// <summary>Chamado quando a janela já está na tela: começa a gerar as miniaturas 3D.</summary>
@@ -84,7 +99,8 @@ public sealed partial class MainViewModel
             try
             {
                 var (dff, txd) = load();
-                return ModelScene.TryBuild(dff, txd);
+                // só os personagens do jogo vão para a pose padrão; skins da biblioteca ficam como no arquivo
+                return ModelScene.TryBuild(dff, txd, standardPose: key.StartsWith("game:", StringComparison.Ordinal));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
             {
@@ -181,7 +197,7 @@ public sealed partial class MainViewModel
         {
             var item = p;
             var path3d = _scanner.Thumb3DPath(item.Model);
-            Worker.Enqueue(new Thumb3DWorker.Job(path3d, () => gen == _thumbGeneration ? OriginalFiles(item.Model) : (null, null), ok =>
+            Worker.Enqueue(new Thumb3DWorker.Job(path3d, () => gen == _thumbGeneration ? OriginalFiles(item.Model) : (null, null), true, ok =>
                 dispatcher.BeginInvoke(() =>
                 {
                     if (gen != _thumbGeneration) return;
@@ -200,7 +216,7 @@ public sealed partial class MainViewModel
         {
             if (File.Exists(path3d)) return new(Thumbs.Load(path3d) ?? Thumbs.Load(_library.ThumbPath(s)));
             var dispatcher = Application.Current.Dispatcher;
-            Worker.Enqueue(new Thumb3DWorker.Job(path3d, () => SkinFiles(s), ok =>
+            Worker.Enqueue(new Thumb3DWorker.Job(path3d, () => SkinFiles(s), false, ok =>
             {
                 if (ok) dispatcher.BeginInvoke(() => { if (Thumbs.Load(path3d) is { } img) later(img); });
             }), priority: true);

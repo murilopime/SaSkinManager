@@ -27,7 +27,7 @@ public sealed class CatalogScanner
     public string ThumbsDir { get; }
 
     /// <summary>Muda quando o jeito de renderizar muda, para refazer as miniaturas 3D antigas.</summary>
-    private const string Thumbs3DFolder = "thumbs3d-v2";
+    private const string Thumbs3DFolder = "thumbs3d-v3";
     private string CacheFile => Path.Combine(_cacheDir, "catalog.json");
 
     public string ThumbPath(GameModel m) => Path.Combine(ThumbsDir, m.ModelName.ToLowerInvariant() + ".png");

@@ -74,3 +74,30 @@ public class RealGameMeshReport
         File.WriteAllLines(report, lines);
     }
 }
+
+/// <summary>Confere a pose padrão com o jogo de verdade (só leitura): REAL_GAME_DIR e POSE_REPORT_FILE.</summary>
+public class RealGamePoseReport
+{
+    [Fact]
+    public void Write_pose_report_when_requested()
+    {
+        var root = Environment.GetEnvironmentVariable("REAL_GAME_DIR");
+        var report = Environment.GetEnvironmentVariable("POSE_REPORT_FILE");
+        if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(report)) return;
+        using var img = ImgArchive.Open(Path.Combine(root, "models", "gta3.img"));
+        var pose = PedPose.From(DffMesh.ReadSkeleton(img.TryRead("male01.dff")!))!;
+        var lines = new List<string>();
+        foreach (var name in new[] { "male01", "wmyva2", "wfyjg", "bmydj", "sweet", "smoke", "bfost", "army" })
+        {
+            var data = img.TryRead(name + ".dff");
+            if (data is null) continue;
+            var a = DffMesh.Read(data).Bounds();
+            var b = DffMesh.Read(data, pose).Bounds();
+            lines.Add($"{name,-8} skeleton={DffMesh.ReadSkeleton(data) is not null} raw={a.Max - a.Min} posed={b.Max - b.Min}");
+        }
+        var all = img.Entries.Where(e => e.Name.EndsWith(".dff", StringComparison.OrdinalIgnoreCase))
+            .Select(e => img.Read(e)).Where(d => DffInfo.IsCharacter(d)).ToList();
+        lines.Add($"personagens={all.Count} sem esqueleto={all.Count(d => DffMesh.ReadSkeleton(d) is null)}");
+        File.WriteAllLines(report, lines);
+    }
+}

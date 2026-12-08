@@ -18,7 +18,7 @@ with one-click undo. The program is available in English and Portuguese.
 - **Skin library:** import `.dff` + `.txd` files, a folder or a `.zip` (or drop them on the list).
   You can search, sort (newest, name, most used), rename (`F2`, double-click or right-click) and see how many characters
   use each skin. The **⋯** menu exports the whole library to a backup `.zip`, restores it later, or clears the library (after
-  confirmation, undoing swaps and removing added skins first).
+  confirmation, undoing swaps and removing added skins first, and deleting saved profiles).
 - **3D preview:** the original character and the new skin are shown side by side as 3D models, rotating together.
   Drag to rotate, use the mouse wheel to zoom, double-click to reset. The character grid uses 3D thumbnails and the
   characters on screen keep rotating (or only the one under the mouse, in Settings).
@@ -31,7 +31,13 @@ with one-click undo. The program is available in English and Portuguese.
     `modloader\SaSkinManager\<model>\`. The original `.img` files are not changed.
   - **Direct IMG:** replaces the entries inside the `.img`. Before the first change it makes a full backup
     (`gta3.img.skinmanager.bak`) and keeps the original of every replaced file for *Undo*.
-- **Active swaps:** grouped by character, with *Undo all*, the list of models in each swap and *Restore all*.
+- **Installed drawer:** at the bottom, with the active swaps (grouped by character, with *Undo all* and *Restore all*),
+  the added skins and the conflicts. You can open, close and resize it.
+- **Swap profiles:** save the active swaps under a name and switch between sets. A profile can be exported to a `.zip`
+  with its skins and imported on another PC.
+- **Conflict warning:** shown when another mod in the `modloader` folder changes the same character.
+- **Layout:** in *Layout* mode drag one panel onto another to reorder them; drag the space between panels to resize.
+  *Enlarge preview* opens both models in a large window.
 - **Filters:** *All*, *Swapped*, *Not swapped* and *★ Favorites* (mark them with the star).
 - **Shortcuts:** `Ctrl+F` search, `Enter` swap, `Ctrl+Z` undo the last swap.
 - **Settings:** language (English / Português), accent color (orange, green, yellow, purple, blue, pink),
@@ -89,7 +95,8 @@ dotnet publish src/SaSkinManager.App -c Release -r win-x64 --self-contained -p:P
 
 ## Roadmap
 
-- ~~v2: 3D model preview, original vs. new side by side, grid of rotating models~~ (done in v0.4.0); swap profiles.
+- ~~v2: 3D model preview, original vs. new side by side, grid of rotating models~~ (done in v0.4.0);
+  ~~swap profiles~~ (done in v0.6.0).
 - v3: vehicle swaps (cars, bikes, boats, planes, helicopters…) via `data/vehicles.ide`.
 
 ## License

@@ -161,6 +161,7 @@ public sealed partial class MainViewModel : ObservableObject
         _scanner = new CatalogScanner(game, App.Paths);
         _library = new SkinLibrary(App.Paths);
         _swaps = new SwapService(game, _library, App.Paths);
+        LoadReferencePose();
 
         PedsView = CollectionViewSource.GetDefaultView(Peds);
         PedsView.Filter = FilterPed;
@@ -364,7 +365,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RevertSelectedCommand))]
-    [NotifyPropertyChangedFor(nameof(SelectedSwap), nameof(SelectedSwapText), nameof(HasSelection))]
+    [NotifyPropertyChangedFor(nameof(SelectedSwap), nameof(SelectedSwapText), nameof(HasSelection), nameof(ConflictText))]
     private PedItem? _selectedPed;
 
     [ObservableProperty]
@@ -385,6 +386,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var p = (PedItem)o;
         if (p.IsAdult && !App.Settings.AdultMode) return false;
+        if (PedCatalog.IsEmptySlot(p.Model)) return false;
         if (SelectedCategory.Key.Length > 0 && p.Model.Category != SelectedCategory.Key) return false;
         // as versões de cutscene já são trocadas junto: ficam escondidas, a não ser que a categoria seja Cutscenes
         if (p.IsCutscene && !App.Settings.ShowCutscenes && SelectedCategory.Key != PedCatalog.CutsceneCategory) return false;
@@ -461,6 +463,7 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshSwaps();
         RefreshPedsView();
         SelectedPed = Peds.FirstOrDefault(p => p.Model.Key == selectedKey) ?? Peds.FirstOrDefault();
+        RefreshConflicts();
     }
 
     private void ReloadSkins()
@@ -475,6 +478,7 @@ public sealed partial class MainViewModel : ObservableObject
             Skins.Add(item);
         }
         SelectedSkin = Skins.FirstOrDefault(s => s.Skin.Id == selected) ?? SelectedSkin;
+        OnPropertyChanged(nameof(HasNoSkins));
         if (Peds.Count > 0 || _swaps.Manifest.Records.Count > 0) RefreshSwaps();
     }
 
@@ -496,6 +500,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedSwap));
         OnPropertyChanged(nameof(SelectedSwapText));
         UndoLastCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(DrawerTitle));
         RevertSelectedCommand.NotifyCanExecuteChanged();
         RevertAllCommand.NotifyCanExecuteChanged();
     }
@@ -806,6 +811,11 @@ public sealed partial class MainViewModel : ObservableObject
             if (!asCjPack && list.Count == 1 && list[0].EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && SkinLibrary.IsBackup(list[0]))
             {
                 RestoreBackup(list[0]);
+                return;
+            }
+            if (!asCjPack && list.Count == 1 && list[0].EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && ProfileStore.IsProfileZip(list[0]))
+            {
+                ImportProfileZip(list[0]);
                 return;
             }
             var r = _library.Import(list, asCjPack);

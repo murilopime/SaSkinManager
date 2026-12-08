@@ -60,6 +60,8 @@ public static class DffMesh
     private const uint Texture = 0x06;
     private const uint String = 0x02;
     private const uint BinMesh = 0x50E;
+    private const uint SkinPlugin = 0x116;
+    private const uint HAnimPlugin = 0x11E;
 
     private const int FlagTriStrip = 0x01;
     private const int FlagPositions = 0x02;
@@ -69,7 +71,142 @@ public static class DffMesh
     private const int FlagTextured2 = 0x80;
     private const int FlagNative = 0x01000000;
 
-    public static DffModel Read(byte[] dff)
+    /// <summary>Esqueleto da primeira geometria com pele (null se o modelo não tiver).</summary>
+    public static Skeleton? ReadSkeleton(byte[] dff)
+    {
+        if (!RwChunk.TryRead(dff, 0, out var clump) || clump.Type != Clump) return null;
+        try
+        {
+            var parts = Children(dff, clump).ToList();
+            var frameList = parts.FirstOrDefault(c => c.Type == FrameList);
+            var geoList = parts.FirstOrDefault(c => c.Type == GeometryList);
+            if (frameList.Type != FrameList || geoList.Type != GeometryList) return null;
+            foreach (var g in Children(dff, geoList).Where(g => g.Type == Geometry))
+                if (ReadSkin(dff, g) is { } skin)
+                    return BuildSkeleton(dff, frameList, skin.InverseBind);
+        }
+        catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or InvalidOperationException) { }
+        return null;
+    }
+
+    private sealed record SkinData(byte[] Indices, float[] Weights, Matrix4x4[] InverseBind);
+
+    private static SkinData? ReadSkin(byte[] d, RwChunk geo)
+    {
+        var kids = Children(d, geo).ToList();
+        var st = kids.FirstOrDefault(k => k.Type == RwChunk.Struct);
+        var ext = kids.FirstOrDefault(k => k.Type == RwChunk.Extension);
+        if (st.Size < 16 || ext.Type != RwChunk.Extension) return null;
+        var skin = Children(d, ext).FirstOrDefault(k => k.Type == SkinPlugin);
+        if (skin.Type != SkinPlugin || skin.Size < 4) return null;
+
+        int numVerts = (int)BinaryPrimitives.ReadUInt32LittleEndian(d.AsSpan(st.DataOffset + 8));
+        var s = d.AsSpan(skin.DataOffset, (int)skin.Size);
+        int bones = s[0], used = s[1];
+        int p = 4 + used;
+        if (bones == 0 || numVerts <= 0 || p + (long)numVerts * 20 + bones * 64 > s.Length) return null;
+        var indices = s.Slice(p, numVerts * 4).ToArray();
+        p += numVerts * 4;
+        var weights = new float[numVerts * 4];
+        for (int i = 0; i < weights.Length; i++) weights[i] = F32(s, ref p);
+        var inverse = new Matrix4x4[bones];
+        for (int b = 0; b < bones; b++)
+        {
+            if (used == 0) p += 4; // versões antigas têm um marcador antes de cada matriz
+            var f = new float[16];
+            for (int k = 0; k < 16; k++) f[k] = F32(s, ref p);
+            // a 4ª coluna do arquivo não é usada pelo jogo (pode ter lixo)
+            inverse[b] = new Matrix4x4(f[0], f[1], f[2], 0, f[4], f[5], f[6], 0, f[8], f[9], f[10], 0, f[12], f[13], f[14], 1);
+        }
+        return new SkinData(indices, weights, inverse);
+    }
+
+    /// <summary>
+    /// Ids dos ossos pela tabela do HAnim (mesma ordem das matrizes do Skin) e o pai de cada um
+    /// pela hierarquia de frames.
+    /// </summary>
+    private static Skeleton? BuildSkeleton(byte[] d, RwChunk frameList, Matrix4x4[] inverseBind)
+    {
+        var kids = Children(d, frameList).ToList();
+        var st = kids.FirstOrDefault(k => k.Type == RwChunk.Struct);
+        if (st.Size < 4) return null;
+        int frames = (int)BinaryPrimitives.ReadUInt32LittleEndian(d.AsSpan(st.DataOffset));
+        if (frames <= 0 || frames > 4096 || 4 + (long)frames * 56 > st.Size) return null;
+        var parent = new int[frames];
+        for (int i = 0; i < frames; i++)
+            parent[i] = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(st.DataOffset + 4 + i * 56 + 48));
+
+        var idOfFrame = new Dictionary<int, int>();
+        int[]? ids = null;
+        var extensions = kids.Where(k => k.Type == RwChunk.Extension).ToList();
+        for (int f = 0; f < extensions.Count && f < frames; f++)
+        {
+            var h = Children(d, extensions[f]).FirstOrDefault(k => k.Type == HAnimPlugin);
+            if (h.Type != HAnimPlugin || h.Size < 12) continue;
+            var s = d.AsSpan(h.DataOffset, (int)h.Size);
+            int p = 4;
+            int id = (int)U32(s, ref p);
+            int count = (int)U32(s, ref p);
+            idOfFrame[f] = id;
+            if (count != inverseBind.Length || 20 + count * 12 > s.Length) continue;
+            p += 8; // flags e tamanho do keyframe
+            ids = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                ids[i] = (int)U32(s, ref p);
+                p += 8; // índice e tipo
+            }
+        }
+        if (ids is null) return null;
+
+        var boneOfId = new Dictionary<int, int>();
+        for (int i = 0; i < ids.Length; i++) boneOfId.TryAdd(ids[i], i);
+        var parents = new int[ids.Length];
+        Array.Fill(parents, -1);
+        foreach (var (frame, id) in idOfFrame)
+        {
+            if (!boneOfId.TryGetValue(id, out int bone)) continue;
+            int up = parent[frame];
+            for (int guard = 0; up >= 0 && up < frames && guard < frames; guard++, up = parent[up])
+                if (idOfFrame.TryGetValue(up, out int upId) && boneOfId.TryGetValue(upId, out int upBone) && upBone != bone)
+                {
+                    parents[bone] = upBone;
+                    break;
+                }
+        }
+        // só pode haver uma raiz; senão o esqueleto não foi lido direito
+        return parents.Count(x => x < 0) == 1 ? new Skeleton(ids, parents, inverseBind) : null;
+    }
+
+    private static MeshGeometry Posed(MeshGeometry g, SkinData skin, Matrix4x4[] bones)
+    {
+        int n = g.Positions.Length;
+        if (skin.Indices.Length < n * 4) return g;
+        var positions = new Vector3[n];
+        var normals = g.Normals is null ? null : new Vector3[n];
+        for (int v = 0; v < n; v++)
+        {
+            Vector3 position = default, normal = default;
+            float total = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                float w = skin.Weights[v * 4 + k];
+                int b = skin.Indices[v * 4 + k];
+                if (w <= 0 || b >= bones.Length) continue;
+                position += Vector3.Transform(g.Positions[v], bones[b]) * w;
+                if (normals is not null) normal += Vector3.TransformNormal(g.Normals![v], bones[b]) * w;
+                total += w;
+            }
+            positions[v] = total > 0 ? position / total : g.Positions[v];
+            if (normals is not null) normals[v] = total > 0 && normal.LengthSquared() > 1e-8f ? Vector3.Normalize(normal) : g.Normals![v];
+        }
+        var result = new MeshGeometry { Positions = positions, Uvs = g.Uvs, Normals = normals };
+        result.Parts.AddRange(g.Parts);
+        return result;
+    }
+
+    /// <param name="pose">Pose padrão para mostrar todos do mesmo jeito (null = como está no arquivo).</param>
+    public static DffModel Read(byte[] dff, PedPose? pose = null)
     {
         if (!RwChunk.TryRead(dff, 0, out var clump) || clump.Type != Clump)
             throw new InvalidDataException(L.T("Não é um arquivo .dff válido.", "Not a valid .dff file."));
@@ -77,10 +214,13 @@ public static class DffMesh
         var geometries = new List<MeshGeometry?>();
         var atomics = new List<(int Frame, int Geometry)>();
         var frames = new List<Matrix4x4>();
+        var skins = new List<SkinData?>();
+        RwChunk frameChunk = default;
         foreach (var c in Children(dff, clump))
         {
             if (c.Type == FrameList)
             {
+                frameChunk = c;
                 try { frames = ReadFrames(dff, c); }
                 catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException) { frames = new(); }
             }
@@ -93,6 +233,10 @@ public static class DffMesh
                         try { geo = ReadGeometry(dff, g); }
                         catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or InvalidDataException) { }
                         geometries.Add(geo);
+                        SkinData? skin = null;
+                        try { if (pose is not null) skin = ReadSkin(dff, g); }
+                        catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException) { }
+                        skins.Add(skin);
                     }
             }
             else if (c.Type == Atomic)
@@ -110,6 +254,16 @@ public static class DffMesh
         foreach (var (frame, i) in used)
         {
             if (i < 0 || i >= geometries.Count || geometries[i] is not { } g || g.Parts.Count == 0 || !done.Add(i)) continue;
+            // a pose é aplicada ainda no espaço da geometria, antes do frame do atomic
+            if (pose is not null && skins[i] is { } skin && frameChunk.Type == FrameList)
+            {
+                try
+                {
+                    if (BuildSkeleton(dff, frameChunk, skin.InverseBind) is { } skeleton && pose.SkinMatrices(skeleton) is { } bones)
+                        g = Posed(g, skin, bones);
+                }
+                catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException) { }
+            }
             // a geometria fica no espaço do frame do atomic: leva para o espaço do modelo
             if (frame >= 0 && frame < frames.Count && !frames[frame].IsIdentity) g = Transformed(g, frames[frame]);
             model.Geometries.Add(g);

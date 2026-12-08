@@ -21,6 +21,7 @@ public sealed partial class MainViewModel
         AddedSkins.Clear();
         foreach (var r in Added.Records) AddedSkins.Add(r);
         OnPropertyChanged(nameof(HasAddedSkins));
+        OnPropertyChanged(nameof(DrawerTitle));
     }
 
     private bool CanAddToGame() => SelectedSkin is { Skin.Kind: SkinKind.Ped };

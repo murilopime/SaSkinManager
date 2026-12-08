@@ -14,10 +14,16 @@ namespace SaSkinManager.App.Services;
 /// </summary>
 public static class ModelScene
 {
+    /// <summary>
+    /// Pose do male01 do jogo atual, usada para mostrar os personagens originais em pé do mesmo jeito.
+    /// Skins da biblioteca ficam na pose do próprio arquivo: muitas têm esqueleto próprio e entortam.
+    /// </summary>
+    public static volatile PedPose? ReferencePose;
+
     /// <summary>Monta o modelo centralizado na origem, em pé no eixo Y e virado para +Z (para a câmera).</summary>
-    public static Model3DGroup Build(byte[] dff, byte[]? txd)
+    public static Model3DGroup Build(byte[] dff, byte[]? txd, bool standardPose)
     {
-        var mesh = DffMesh.Read(dff);
+        var mesh = DffMesh.Read(dff, standardPose ? ReferencePose : null);
         var textures = new Dictionary<string, (ImageBrush Brush, bool Alpha)>(StringComparer.OrdinalIgnoreCase);
         if (txd is not null)
         {
@@ -110,10 +116,10 @@ public static class ModelScene
     }
 
     /// <summary>Null se o arquivo não puder ser lido como modelo.</summary>
-    public static Model3DGroup? TryBuild(byte[]? dff, byte[]? txd)
+    public static Model3DGroup? TryBuild(byte[]? dff, byte[]? txd, bool standardPose)
     {
         if (dff is null) return null;
-        try { return Build(dff, txd); }
+        try { return Build(dff, txd, standardPose); }
         catch (Exception e) when (e is InvalidDataException or ArgumentException or IndexOutOfRangeException or InvalidOperationException) { return null; }
     }
 

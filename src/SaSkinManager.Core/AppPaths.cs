@@ -65,6 +65,14 @@ public sealed class AppSettings
     /// <summary>Ordem da biblioteca: "recent", "name" ou "usage".</summary>
     public string SkinSort { get; set; } = "recent";
 
+    /// <summary>Ordem dos painéis e a largura (proporção) de cada um.</summary>
+    public List<string> PanelOrder { get; set; } = new();
+    public Dictionary<string, double> PanelSizes { get; set; } = new();
+
+    /// <summary>Gaveta "Instaladas": aberta ou fechada, e a altura quando aberta.</summary>
+    public bool DrawerOpen { get; set; }
+    public double DrawerHeight { get; set; } = 220;
+
     /// <summary>Modo 18+: mostra as versões "Hot Coffee" das namoradas do CJ (desligado por padrão).</summary>
     public bool AdultMode { get; set; }
 

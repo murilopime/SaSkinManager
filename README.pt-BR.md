@@ -17,7 +17,8 @@ com desfazer em um clique.
   das cutscenes ficam de fora.
 - **Biblioteca de skins:** importe arquivos `.dff` + `.txd`, uma pasta ou um `.zip` (ou arraste para a lista).
   Dá para buscar, ordenar (recentes, nome, mais usadas), renomear (`F2`, clique duplo ou botão direito) e ver em quantos
-  personagens cada skin está em uso. O menu **⋯** exporta a biblioteca inteira num `.zip` de backup e restaura depois.
+  personagens cada skin está em uso. O menu **⋯** exporta a biblioteca inteira num `.zip` de backup, restaura depois ou limpa a biblioteca (com
+  confirmação, desfazendo antes as trocas e removendo as skins adicionadas).
 - **Prévia 3D:** o personagem original e a nova skin aparecem lado a lado em 3D, girando juntos.
   Arraste para girar, use a roda do mouse para o zoom e clique duas vezes para voltar. A grade de personagens usa
   miniaturas 3D e os personagens na tela ficam girando (ou só o que está sob o mouse, nas configurações).
@@ -36,6 +37,15 @@ com desfazer em um clique.
 - **Configurações:** idioma (português / English), cor de destaque (laranja, verde, amarelo, roxo, azul, rosa),
   modo de instalação padrão, grade ou lista, tamanho das miniaturas, mostrar as cutscenes na lista, prévia 3D e giro,
   trocar a pasta do jogo e limpar o cache.
+
+### Adicionar skins sem substituir (Skin Selector)
+
+*Adicionar ao jogo* copia uma skin da biblioteca com um nome novo (até 7 caracteres, nunca um que o jogo já use), então
+nenhum personagem é substituído. É preciso o [Mod Loader](https://github.com/thelink2012/modloader), o CLEO e um
+**Skin Selector** que liste as skins adicionadas de uma pasta `skin.img` na pasta do jogo (testado com o Skin Selector
+v2.1 do Ryosuke). Os arquivos vão para `skin.img\` (a lista do seletor) e `modloader\SaSkinManager\_added\`
+(carregados pelo Mod Loader). Reinicie o jogo e escolha a skin em *Add-on Actors*. Os pedestres da rua não usam as
+skins adicionadas.
 
 ### CJ
 

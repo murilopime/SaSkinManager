@@ -17,7 +17,8 @@ with one-click undo. The program is available in English and Portuguese.
   cars are left out.
 - **Skin library:** import `.dff` + `.txd` files, a folder or a `.zip` (or drop them on the list).
   You can search, sort (newest, name, most used), rename (`F2`, double-click or right-click) and see how many characters
-  use each skin. The **⋯** menu exports the whole library to a backup `.zip` and restores it later.
+  use each skin. The **⋯** menu exports the whole library to a backup `.zip`, restores it later, or clears the library (after
+  confirmation, undoing swaps and removing added skins first).
 - **3D preview:** the original character and the new skin are shown side by side as 3D models, rotating together.
   Drag to rotate, use the mouse wheel to zoom, double-click to reset. The character grid uses 3D thumbnails and the
   characters on screen keep rotating (or only the one under the mouse, in Settings).
@@ -36,6 +37,14 @@ with one-click undo. The program is available in English and Portuguese.
 - **Settings:** language (English / Português), accent color (orange, green, yellow, purple, blue, pink),
   default install mode, grid or list, thumbnail size, show cutscene versions in the list, 3D preview and rotation,
   change the game folder and clear the cache.
+
+### Adding skins without replacing (Skin Selector)
+
+*Add to game* copies a library skin under a new name (up to 7 characters, never one the game already uses), so no
+character is replaced. You need [Mod Loader](https://github.com/thelink2012/modloader), CLEO and a **Skin Selector**
+that lists the add-on skins from a `skin.img` folder in the game directory (tested with Ryosuke's Skin Selector v2.1).
+The files go to `skin.img\` (the selector's list) and `modloader\SaSkinManager\_added\` (loaded by Mod Loader).
+Restart the game and pick the skin under *Add-on Actors*. Pedestrians on the street do not use added skins.
 
 ### CJ
 

@@ -474,11 +474,12 @@
             <DockPanel Grid.Column="2">
                 <DockPanel DockPanel.Dock="Top">
                     <Button DockPanel.Dock="Right" Content="⋯" Padding="10,0" Margin="0,0,0,8" VerticalAlignment="Top" Click="LibraryMenu_Click"
-                            ToolTip="{s:Tr Pt='Backup da biblioteca', En='Library backup'}">
+                            ToolTip="{s:Tr Pt='Backup e limpeza da biblioteca', En='Library backup and cleanup'}">
                         <Button.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="{s:Tr Pt='Exportar biblioteca (.zip)…', En='Export library (.zip)…'}" Command="{Binding ExportLibraryCommand}"/>
                                 <MenuItem Header="{s:Tr Pt='Restaurar backup (.zip)…', En='Restore backup (.zip)…'}" Command="{Binding RestoreLibraryCommand}"/>
+                                <MenuItem Header="{s:Tr Pt='Limpar biblioteca (apagar tudo)…', En='Clear library (delete all)…'}" Command="{Binding ResetLibraryCommand}"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
@@ -513,17 +514,45 @@
                     <ComboBox Grid.Column="2" ItemsSource="{Binding SkinSorts}" SelectedItem="{Binding SelectedSkinSort}" DisplayMemberPath="Label"
                               ToolTip="{s:Tr Pt='Ordenar', En='Sort'}"/>
                 </Grid>
+                <Button DockPanel.Dock="Bottom" Margin="0,8,0,0" Command="{Binding AddToGameCommand}"
+                        Content="{s:Tr Pt='＋ Adicionar ao jogo (sem substituir)', En='＋ Add to game (no replacing)'}"
+                        ToolTip="{s:Tr Pt='Copia a skin com um nome novo, para escolher no Skin Selector. Nenhum personagem é trocado.', En='Copies the skin under a new name, to be picked in Skin Selector. No character is replaced.'}"/>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                     <Button DockPanel.Dock="Right" Content="{s:Tr Pt='Remover', En='Remove'}" Command="{Binding RemoveSkinCommand}" Margin="0"/>
                     <Button DockPanel.Dock="Right" Content="{s:Tr Pt='Renomear', En='Rename'}" Command="{Binding BeginRenameCommand}"
                             ToolTip="{s:Tr Pt='Renomear a skin (F2 ou clique duplo)', En='Rename the skin (F2 or double-click)'}"/>
                     <TextBlock Text="{s:Tr Pt='Arraste .dff, .txd, pastas ou .zip para cá', En='Drop .dff, .txd, folders or .zip here'}" Style="{StaticResource Dim}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                 </DockPanel>
+                <!-- Skins adicionadas ao jogo (Skin Selector) -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding HasAddedSkins, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{s:Tr Pt='Adicionadas ao jogo', En='Added to the game'}" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
+                    <ScrollViewer MaxHeight="132" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding AddedSkins}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="8,4" Margin="0,0,0,4">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="{s:Tr Pt='Remover', En='Remove'}" Margin="6,0,0,0" Padding="8,2" FontSize="12"
+                                                    Command="{Binding DataContext.RemoveAddedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding SkinName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding ModelName}" FontSize="11" Foreground="{DynamicResource Accent}"
+                                                           ToolTip="{s:Tr Pt='Nome no Skin Selector', En='Name in Skin Selector'}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
                 <ListBox x:Name="SkinList" ItemsSource="{Binding SkinsView}" SelectedItem="{Binding SelectedSkin}"
                          AllowDrop="True" Drop="SkinList_Drop" DragOver="SkinList_DragOver"
                          MouseDoubleClick="SkinList_DoubleClick" KeyDown="SkinList_KeyDown">
                     <ListBox.ContextMenu>
                         <ContextMenu>
+                            <MenuItem Header="{s:Tr Pt='Adicionar ao jogo (sem substituir)', En='Add to game (no replacing)'}" Command="{Binding AddToGameCommand}"/>
                             <MenuItem Header="{s:Tr Pt='Renomear', En='Rename'}" InputGestureText="F2" Command="{Binding BeginRenameCommand}"/>
                             <MenuItem Header="{s:Tr Pt='Remover', En='Remove'}" Command="{Binding RemoveSkinCommand}"/>
                         </ContextMenu>

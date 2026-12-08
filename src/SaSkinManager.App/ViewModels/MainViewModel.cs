@@ -174,6 +174,7 @@ public sealed partial class MainViewModel : ObservableObject
         _status = L.T("Pronto.", "Ready.");
         ReloadSkins();
         RefreshSwaps();
+        RefreshAdded();
     }
 
     private readonly CategoryOption AllCategories = new("", L.T("Todas as categorias", "All categories"));
@@ -367,7 +368,7 @@ public sealed partial class MainViewModel : ObservableObject
     private PedItem? _selectedPed;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RemoveSkinCommand), nameof(BeginRenameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RemoveSkinCommand), nameof(BeginRenameCommand), nameof(AddToGameCommand))]
     private SkinItem? _selectedSkin;
 
     [ObservableProperty] private bool _isBusy;
